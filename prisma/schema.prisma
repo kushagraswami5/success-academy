@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  DEMO_BOOKED
+  FOLLOW_UP
+  ADMISSION_DONE
+  LOST
+}
+
+enum Exam {
+  SSC_CGL
+  SSC_CHSL
+  BANKING
+  RAILWAY
+  STATE_PSC
+}
+
+enum PreferredBatch {
+  MORNING
+  EVENING
+  WEEKEND
+}
+
+enum TimelineEventType {
+  LEAD_CREATED
+  STATUS_CHANGED
+  ADMISSION_COMPLETED
+}
+
+model Lead {
+  id                String         @id @default(cuid())
+  instituteId       String         @default("default")
+  name              String
+  phone             String @unique
+  email             String?
+  exam              Exam
+  preferredBatch    PreferredBatch
+  city              String?
+  message           String?
+  source            String?
+  assignedCounselor String?
+  status            LeadStatus     @default(NEW)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  events            TimelineEvent[]
+
+  @@index([status])
+  @@index([exam])
+  @@index([createdAt])
+  @@index([phone])
+  @@map("leads")
+}
+
+model TimelineEvent {
+  id          String             @id @default(cuid())
+  leadId      String
+  type        TimelineEventType
+  description String
+  metadata    Json?
+  createdAt   DateTime           @default(now())
+
+  lead        Lead               @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@index([createdAt])
+  @@map("timeline_events")
+}
